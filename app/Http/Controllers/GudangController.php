@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Gudang;
+use App\Models\Produksi;
 use Illuminate\Http\Request;
 
 class GudangController extends Controller
@@ -10,6 +11,7 @@ class GudangController extends Controller
     public function index()
     {
         $gudangs = Gudang::latest()->paginate(15);
+        $gudangs->getCollection()->each->recalculateStok();
         return view('gudang.index', compact('gudangs'));
     }
 
@@ -36,13 +38,18 @@ class GudangController extends Controller
 
     public function show(Gudang $gudang)
     {
+        $gudang->recalculateStok();
         $gudang->load(['barangMasuks' => function ($q) {
-            $q->latest()->take(10);
+            $q->orderBy('tanggal', 'desc')->take(10);
         }, 'barangKeluarAsal' => function ($q) {
-            $q->latest()->take(10);
-        }]);
+            $q->orderBy('tanggal', 'desc')->take(10);
+        }, 'pengiriman' => function ($q) {
+            $q->orderBy('tanggal_kirim', 'desc')->take(10);
+        }, 'pabrikMentah', 'pabrikJadi']);
 
-        return view('gudang.show', compact('gudang'));
+        $produksis = Produksi::where('gudang_jadi_id', $gudang->id)->orderBy('tanggal_produksi', 'desc')->take(10)->get();
+
+        return view('gudang.show', compact('gudang', 'produksis'));
     }
 
     public function edit(Gudang $gudang)

@@ -57,20 +57,56 @@ class LaporanController extends Controller
 
         // Gudang status
         $gudangs = Gudang::where('is_active', true)->get();
+        $gudangs->each->recalculateStok();
 
-        // Daily chart data
-        $chartData = BarangMasuk::select(
-                DB::raw('DATE(tanggal) as tanggal_chart'),
-                DB::raw('SUM(jumlah_kg) as total_kg')
-            )
+        // Combined chart data: masuk, keluar, kirim, produksi per date
+        $masuk = BarangMasuk::select(DB::raw('DATE(tanggal) as d'), DB::raw('SUM(jumlah_kg) as total'))
             ->when($periode === 'bulanan', function ($q) use ($bulan, $tahun) {
                 $q->whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun);
             }, function ($q) use ($tahun) {
                 $q->whereYear('tanggal', $tahun);
             })
-            ->groupBy('tanggal_chart')
-            ->orderBy('tanggal_chart')
-            ->get();
+            ->groupBy('d')
+            ->pluck('total', 'd')->toArray();
+
+        $keluar = BarangKeluar::select(DB::raw('DATE(tanggal) as d'), DB::raw('SUM(jumlah_kg) as total'))
+            ->when($periode === 'bulanan', function ($q) use ($bulan, $tahun) {
+                $q->whereMonth('tanggal', $bulan)->whereYear('tanggal', $tahun);
+            }, function ($q) use ($tahun) {
+                $q->whereYear('tanggal', $tahun);
+            })
+            ->groupBy('d')
+            ->pluck('total', 'd')->toArray();
+
+        $kirim = Pengiriman::select(DB::raw('DATE(tanggal_kirim) as d'), DB::raw('SUM(jumlah_kg) as total'))
+            ->when($periode === 'bulanan', function ($q) use ($bulan, $tahun) {
+                $q->whereMonth('tanggal_kirim', $bulan)->whereYear('tanggal_kirim', $tahun);
+            }, function ($q) use ($tahun) {
+                $q->whereYear('tanggal_kirim', $tahun);
+            })
+            ->groupBy('d')
+            ->pluck('total', 'd')->toArray();
+
+        $produksi = Produksi::select(DB::raw('DATE(tanggal_produksi) as d'), DB::raw('SUM(jumlah_kg) as total'))
+            ->when($periode === 'bulanan', function ($q) use ($bulan, $tahun) {
+                $q->whereMonth('tanggal_produksi', $bulan)->whereYear('tanggal_produksi', $tahun);
+            }, function ($q) use ($tahun) {
+                $q->whereYear('tanggal_produksi', $tahun);
+            })
+            ->groupBy('d')
+            ->pluck('total', 'd')->toArray();
+
+        $allDates = collect(array_keys($masuk) + array_keys($keluar) + array_keys($kirim) + array_keys($produksi))->unique()->sort()->values()->all();
+
+        $chartData = collect($allDates)->map(function ($d) use ($masuk, $keluar, $kirim, $produksi) {
+            return [
+                'tanggal_chart' => $d,
+                'masuk' => isset($masuk[$d]) ? (float) $masuk[$d] : 0,
+                'keluar' => isset($keluar[$d]) ? (float) $keluar[$d] : 0,
+                'kirim' => isset($kirim[$d]) ? (float) $kirim[$d] : 0,
+                'produksi' => isset($produksi[$d]) ? (float) $produksi[$d] : 0,
+            ];
+        })->toArray();
 
         return view('laporan.index', compact(
             'periode', 'bulan', 'tahun',

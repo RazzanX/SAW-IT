@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\BarangMasuk;
+use App\Models\BarangKeluar;
+use App\Models\Pengiriman;
+use App\Models\Produksi;
 use Illuminate\Database\Eloquent\Model;
 
 class Gudang extends Model
@@ -70,5 +74,23 @@ class Gudang extends Model
             'bahan_jadi' => 'Gudang Bahan Jadi',
             default => $this->tipe,
         };
+    }
+
+    public function getAvailableCapacityKgAttribute(): float
+    {
+        return max(0, $this->kapasitas_max_kg - $this->stok_saat_ini_kg);
+    }
+
+    public function recalculateStok(): void
+    {
+        $totalMasuk = BarangMasuk::where('gudang_id', $this->id)->sum('jumlah_kg');
+        $totalKeluarSebagaiAsal = BarangKeluar::where('gudang_asal_id', $this->id)->sum('jumlah_kg');
+        $totalMasukSebagaiTujuan = BarangKeluar::where('gudang_tujuan_id', $this->id)->sum('jumlah_kg');
+        $totalPengirimanKeluar = Pengiriman::where('gudang_asal_id', $this->id)->sum('jumlah_kg');
+        $totalProduksi = Produksi::where('gudang_jadi_id', $this->id)->sum('jumlah_kg');
+
+        $stokBaru = ($totalMasuk + $totalMasukSebagaiTujuan + $totalProduksi) - ($totalKeluarSebagaiAsal + $totalPengirimanKeluar);
+
+        $this->update(['stok_saat_ini_kg' => max(0, $stokBaru)]);
     }
 }

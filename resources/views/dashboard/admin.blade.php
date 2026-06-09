@@ -62,26 +62,61 @@
     </div>
 </div>
 
-<div class="card">
-    <div class="card-header"><h3>📋 Aktivitas Terbaru</h3></div>
-    <div class="table-wrap">
-        <table>
-            <thead><tr><th>Tanggal</th><th>Barang</th><th>Lahan</th><th>Gudang</th><th>Jumlah</th><th>Petugas</th></tr></thead>
-            <tbody>
-            @forelse($aktivitasTerbaru as $a)
-                <tr>
-                    <td>{{ $a->tanggal->format('d/m/Y') }}</td>
-                    <td>{{ $a->nama_barang }}</td>
-                    <td>{{ $a->lahan->nama_lahan }}</td>
-                    <td>{{ $a->gudang->nama_gudang }}</td>
-                    <td>{{ number_format($a->jumlah_kg,0,',','.') }} kg</td>
-                    <td>{{ $a->user->name }}</td>
-                </tr>
-            @empty
-                <tr><td colspan="6" style="text-align:center;color:#999">Belum ada aktivitas</td></tr>
-            @endforelse
-            </tbody>
-        </table>
+<div class="card" style="margin-top:24px">
+    <div class="card-header"><h3>🏭 Status Pabrik - Bahan Mentah Diterima</h3></div>
+    <div class="card-body">
+        @forelse($pabriks as $p)
+        <div style="margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid #eee">
+            <div style="font-size:.95rem;font-weight:700;margin-bottom:12px">{{ $p->nama_pabrik }}</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;font-size:.85rem;margin-bottom:12px">
+                <div style="background:#f0f4f8;padding:12px;border-radius:6px">
+                    <div style="color:var(--text-secondary);margin-bottom:4px">Bahan Diterima</div>
+                    <div style="font-weight:700;font-size:1.1rem">{{ number_format($p->totalPengirimanDiterima, 0, ',', '.') }} kg</div>
+                </div>
+                <div style="background:#fff3cd;padding:12px;border-radius:6px">
+                    <div style="color:var(--text-secondary);margin-bottom:4px">Pengiriman Pending</div>
+                    <div style="font-weight:700;font-size:1.1rem">{{ number_format($p->totalPengirimanPending, 0, ',', '.') }} kg</div>
+                </div>
+                <div style="background:#d4edda;padding:12px;border-radius:6px">
+                    <div style="color:var(--text-secondary);margin-bottom:4px">Total Produksi</div>
+                    <div style="font-weight:700;font-size:1.1rem">{{ number_format($p->totalProduksi, 0, ',', '.') }} kg</div>
+                </div>
+                <div style="background:#e8f5e9;padding:12px;border-radius:6px">
+                    <div style="color:var(--text-secondary);margin-bottom:4px">Bahan Tersedia di Pabrik</div>
+                    <div style="font-weight:700;font-size:1.1rem">{{ number_format($p->availableRaw ?? 0, 0, ',', '.') }} kg</div>
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:.85rem">
+                <div style="background:#f8f9fa;padding:12px;border-radius:6px">
+                    <div style="color:var(--text-secondary);margin-bottom:4px">Gudang Bahan Mentah</div>
+                    @if($p->gudangMentah)
+                        <div style="font-weight:700;margin-bottom:6px">{{ $p->gudangMentah->nama_gudang }}</div>
+                        <div style="margin-bottom:6px">{{ number_format($p->gudangMentah->stok_saat_ini_kg,0,',','.') }} / {{ number_format($p->gudangMentah->kapasitas_max_kg,0,',','.') }} kg ({{ $p->gudangMentah->persentase_kapasitas }}%)</div>
+                        <div class="capacity-bar" style="height:6px">
+                            <div class="fill" style="width:{{ $p->gudangMentah->persentase_kapasitas }}%;background:{{ $p->gudangMentah->persentase_kapasitas > 80 ? '#e53e3e' : ($p->gudangMentah->persentase_kapasitas > 50 ? '#ed8936' : '#38a169') }}"></div>
+                        </div>
+                    @else
+                        <span style="color:#999">Tidak ada gudang mentah</span>
+                    @endif
+                </div>
+                <div style="background:#f8f9fa;padding:12px;border-radius:6px">
+                    <div style="color:var(--text-secondary);margin-bottom:4px">Gudang Bahan Jadi</div>
+                    @if($p->gudangJadi)
+                        <div style="font-weight:700;margin-bottom:6px">{{ $p->gudangJadi->nama_gudang }}</div>
+                        <div style="margin-bottom:6px">{{ number_format($p->gudangJadi->stok_saat_ini_kg,0,',','.') }} / {{ number_format($p->gudangJadi->kapasitas_max_kg,0,',','.') }} kg ({{ $p->gudangJadi->persentase_kapasitas }}%)</div>
+                        <div class="capacity-bar" style="height:6px">
+                            <div class="fill" style="width:{{ $p->gudangJadi->persentase_kapasitas }}%;background:{{ $p->gudangJadi->persentase_kapasitas > 80 ? '#e53e3e' : ($p->gudangJadi->persentase_kapasitas > 50 ? '#ed8936' : '#38a169') }}"></div>
+                        </div>
+                    @else
+                        <span style="color:#999">Tidak ada gudang jadi</span>
+                    @endif
+                </div>
+            </div>
+        </div>
+        @empty
+        <div style="text-align:center;color:#999">Tidak ada pabrik yang aktif</div>
+        @endforelse
     </div>
 </div>
+
 @endsection

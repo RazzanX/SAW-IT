@@ -65,14 +65,19 @@ Route::middleware('auth')->group(function () {
         Route::patch('/pengiriman/{pengiriman}/status', [PengirimanController::class, 'updateStatus'])->name('pengiriman.status');
     });
 
-    // Produksi - Admin only
-    Route::middleware('role:admin')->group(function () {
+    // Produksi - Karyawan only
+    Route::middleware('role:karyawan')->group(function () {
         Route::resource('produksi', ProduksiController::class);
     });
 
     // Laporan - CEO only
     Route::middleware('role:ceo,admin')->group(function () {
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+    });
+
+    // Dashboard export - CEO only
+    Route::middleware('role:ceo')->group(function () {
+        Route::get('/dashboard/export', [DashboardController::class, 'exportMonthlyData'])->name('dashboard.export');
     });
 
     // User Management - Admin only

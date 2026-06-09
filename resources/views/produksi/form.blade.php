@@ -19,8 +19,8 @@
             </div>
             <div class="form-group"><label>Nama Produk</label><input type="text" name="nama_produk" class="form-control" value="{{ old('nama_produk', $produksi->nama_produk ?? '') }}" required placeholder="Contoh: CPO, PKO"></div>
             <div class="form-row">
-                <div class="form-group"><label>Jumlah (kg)</label><input type="number" name="jumlah_kg" class="form-control" step="0.01" min="0.01" value="{{ old('jumlah_kg', $produksi->jumlah_kg ?? '') }}" required></div>
-                <div class="form-group"><label>Jumlah Box</label><input type="number" name="jumlah_box" class="form-control" min="0" value="{{ old('jumlah_box', $produksi->jumlah_box ?? 0) }}" required></div>
+                <div class="form-group"><label>Jumlah (kg)</label><input type="text" name="jumlah_kg" class="form-control format-number" autocomplete="off" inputmode="decimal" step="0.01" min="0.01" value="{{ old('jumlah_kg', $produksi->jumlah_kg ?? '') }}" required>@error('jumlah_kg') <div class="form-error">{{ $message }}</div> @enderror</div>
+                <div class="form-group"><label>Jumlah Box</label><input type="text" name="jumlah_box" class="form-control format-number" autocomplete="off" inputmode="decimal" min="0" value="{{ old('jumlah_box', $produksi->jumlah_box ?? 0) }}" required></div>
             </div>
             <div class="form-group"><label>Tanggal Produksi</label><input type="date" name="tanggal_produksi" class="form-control" value="{{ old('tanggal_produksi', isset($produksi) ? $produksi->tanggal_produksi->format('Y-m-d') : date('Y-m-d')) }}" required></div>
             <div class="form-group"><label>Keterangan</label><textarea name="keterangan" class="form-control">{{ old('keterangan', $produksi->keterangan ?? '') }}</textarea></div>

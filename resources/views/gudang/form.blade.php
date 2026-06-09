@@ -34,11 +34,11 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Kapasitas Min (kg)</label>
-                    <input type="number" name="kapasitas_min_kg" class="form-control" step="0.01" value="{{ old('kapasitas_min_kg', $gudang->kapasitas_min_kg ?? 10000) }}" required>
+                    <input type="text" name="kapasitas_min_kg" class="form-control format-number" autocomplete="off" inputmode="decimal" step="0.01" value="{{ old('kapasitas_min_kg', $gudang->kapasitas_min_kg ?? 10000) }}" required>
                 </div>
                 <div class="form-group">
                     <label>Kapasitas Max (kg)</label>
-                    <input type="number" name="kapasitas_max_kg" class="form-control" step="0.01" value="{{ old('kapasitas_max_kg', $gudang->kapasitas_max_kg ?? 500000) }}" required>
+                    <input type="text" name="kapasitas_max_kg" class="form-control format-number" autocomplete="off" inputmode="decimal" step="0.01" value="{{ old('kapasitas_max_kg', $gudang->kapasitas_max_kg ?? 500000) }}" required>
                 </div>
             </div>
             <div style="display:flex;gap:12px">

@@ -25,8 +25,8 @@
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px">
     <div class="card">
-        <div class="card-header"><h3>📊 Trend Barang Masuk</h3></div>
-        <div class="card-body"><canvas id="chartLaporan" height="220"></canvas></div>
+        <div class="card-header"><h3>📊 Trend Aktivitas (kg)</h3></div>
+            <div class="card-body"><canvas id="chartLaporan" height="220"></canvas></div>
     </div>
     <div class="card">
         <div class="card-header"><h3>🌴 Per Lahan</h3></div>
@@ -55,8 +55,17 @@
 <script>
 const cd = @json($chartData);
 new Chart(document.getElementById('chartLaporan'), {
-    type: 'line', data: { labels: cd.map(c=>c.tanggal_chart), datasets: [{ label: 'Barang Masuk (kg)', data: cd.map(c=>c.total_kg), borderColor: '#2E7D32', backgroundColor: 'rgba(46,125,50,.1)', fill: true, tension: .3 }] },
-    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    type: 'line',
+    data: {
+        labels: cd.map(c=>c.tanggal_chart),
+        datasets: [
+            { label: 'Masuk (kg)', data: cd.map(c=>c.masuk), borderColor: '#2E7D32', backgroundColor: 'rgba(46,125,50,.08)', fill: true, tension: .3 },
+            { label: 'Keluar (kg)', data: cd.map(c=>c.keluar), borderColor: '#1E40AF', backgroundColor: 'rgba(59,130,246,.06)', fill: true, tension: .3 },
+            { label: 'Pengiriman (kg)', data: cd.map(c=>c.kirim), borderColor: '#C05621', backgroundColor: 'rgba(240,173,78,.06)', fill: true, tension: .3 },
+            { label: 'Produksi (kg)', data: cd.map(c=>c.produksi), borderColor: '#B91C1C', backgroundColor: 'rgba(185,28,28,.06)', fill: true, tension: .3 }
+        ]
+    },
+    options: { responsive: true, plugins: { legend: { display: true } }, scales: { y: { beginAtZero: true } } }
 });
 </script>
 @endsection

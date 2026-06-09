@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Barang Keluar')
+@section('title', 'Input Barang Masuk')
 @section('content')
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
     <p style="color:var(--text-secondary);font-size:.9rem">Distribusi barang antar gudang</p>

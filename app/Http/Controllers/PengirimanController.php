@@ -37,6 +37,8 @@ class PengirimanController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge([ 'jumlah_kg' => $this->normalizeNumber($request->input('jumlah_kg')) ]);
+
         $validated = $request->validate([
             'gudang_asal_id' => 'required|exists:gudangs,id',
             'pabrik_tujuan_id' => 'required|exists:pabriks,id',
@@ -47,13 +49,23 @@ class PengirimanController extends Controller
             'keterangan' => 'nullable|string',
         ]);
 
+        $gudangAsal = Gudang::find($validated['gudang_asal_id']);
+        $gudangAsal->recalculateStok();
+        if (! $gudangAsal) {
+            return back()->withErrors(['gudang_asal_id' => 'Gudang asal tidak ditemukan.'])->withInput();
+        }
+
+        if ($validated['jumlah_kg'] > $gudangAsal->stok_saat_ini_kg) {
+            return back()->withErrors(['jumlah_kg' => 'Stok gudang asal tidak cukup. Stok tersedia: ' . number_format($gudangAsal->stok_saat_ini_kg, 0, ',', '.') . ' kg.'])->withInput();
+        }
+
         $validated['user_id'] = auth()->id();
         $validated['status'] = 'pending';
 
         Pengiriman::create($validated);
 
-        // Kurangi stok gudang asal
-        Gudang::find($validated['gudang_asal_id'])->decrement('stok_saat_ini_kg', $validated['jumlah_kg']);
+        // Recalculate warehouse stock after pengiriman is recorded
+        Gudang::find($validated['gudang_asal_id'])->recalculateStok();
 
         return redirect()->route('pengiriman.index')
             ->with('success', 'Pengiriman berhasil dicatat.');
@@ -68,6 +80,8 @@ class PengirimanController extends Controller
 
     public function update(Request $request, Pengiriman $pengiriman)
     {
+        $request->merge([ 'jumlah_kg' => $this->normalizeNumber($request->input('jumlah_kg')) ]);
+
         $validated = $request->validate([
             'gudang_asal_id' => 'required|exists:gudangs,id',
             'pabrik_tujuan_id' => 'required|exists:pabriks,id',
@@ -79,13 +93,32 @@ class PengirimanController extends Controller
             'keterangan' => 'nullable|string',
         ]);
 
-        // Revert old stock
-        Gudang::find($pengiriman->gudang_asal_id)->increment('stok_saat_ini_kg', $pengiriman->jumlah_kg);
+        $gudangAsal = Gudang::find($validated['gudang_asal_id']);
+        $gudangAsal->recalculateStok();
+        if (! $gudangAsal) {
+            return back()->withErrors(['gudang_asal_id' => 'Gudang asal tidak ditemukan.'])->withInput();
+        }
+
+        $availableStok = $gudangAsal->stok_saat_ini_kg;
+        if ($gudangAsal->id === $pengiriman->gudang_asal_id) {
+            $availableStok += $pengiriman->jumlah_kg;
+        }
+
+        if ($validated['jumlah_kg'] > $availableStok) {
+            return back()->withErrors(['jumlah_kg' => 'Stok gudang asal tidak cukup. Stok tersedia: ' . number_format($availableStok, 0, ',', '.') . ' kg.'])->withInput();
+        }
+
+        // Revert old stock and then recalculate affected gudang stocks
+        $affectedGudangIds = array_unique([
+            $pengiriman->gudang_asal_id,
+            $validated['gudang_asal_id'],
+        ]);
 
         $pengiriman->update($validated);
 
-        // Apply new stock
-        Gudang::find($validated['gudang_asal_id'])->decrement('stok_saat_ini_kg', $validated['jumlah_kg']);
+        foreach ($affectedGudangIds as $gudangId) {
+            Gudang::find($gudangId)?->recalculateStok();
+        }
 
         return redirect()->route('pengiriman.index')
             ->with('success', 'Pengiriman berhasil diperbarui.');
@@ -105,11 +138,24 @@ class PengirimanController extends Controller
 
     public function destroy(Pengiriman $pengiriman)
     {
-        Gudang::find($pengiriman->gudang_asal_id)->increment('stok_saat_ini_kg', $pengiriman->jumlah_kg);
+        $gudangAsal = Gudang::find($pengiriman->gudang_asal_id);
 
         $pengiriman->delete();
 
+        $gudangAsal?->recalculateStok();
+
         return redirect()->route('pengiriman.index')
             ->with('success', 'Data pengiriman berhasil dihapus.');
+    }
+
+    private function normalizeNumber($value)
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $value = trim($value);
+        $value = str_replace(['.', ','], ['', '.'], $value);
+        return preg_replace('/[^0-9\.\-]/', '', $value);
     }
 }

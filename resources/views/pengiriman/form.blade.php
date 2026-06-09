@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', isset($pengiriman) ? 'Edit Pengiriman' : 'Tambah Pengiriman')
+@section('title', isset($pengiriman) ? 'Edit Input Barang Keluar' : 'Tambah Input Barang Keluar')
 @section('content')
 <div class="card" style="max-width:700px">
-    <div class="card-header"><h3>{{ isset($pengiriman) ? 'Edit' : 'Tambah' }} Pengiriman</h3></div>
+    <div class="card-header"><h3>{{ isset($pengiriman) ? 'Edit' : 'Tambah' }} Input Barang Keluar</h3></div>
     <div class="card-body">
         <form action="{{ isset($pengiriman) ? route('pengiriman.update', $pengiriman) : route('pengiriman.store') }}" method="POST">
             @csrf
@@ -21,7 +21,7 @@
             </div>
             <div class="form-row">
                 <div class="form-group"><label>Nama Barang</label><input type="text" name="nama_barang" class="form-control" value="{{ old('nama_barang', $pengiriman->nama_barang ?? 'Sawit') }}" required></div>
-                <div class="form-group"><label>Jumlah (kg)</label><input type="number" name="jumlah_kg" class="form-control" step="0.01" min="0.01" value="{{ old('jumlah_kg', $pengiriman->jumlah_kg ?? '50000') }}" required></div>
+                <div class="form-group"><label>Jumlah (kg)</label><input type="text" name="jumlah_kg" class="form-control format-number" autocomplete="off" inputmode="decimal" step="0.01" min="0.01" value="{{ old('jumlah_kg', $pengiriman->jumlah_kg ?? '50000') }}" required>@error('jumlah_kg') <div class="form-error">{{ $message }}</div> @enderror</div>
             </div>
             <div class="form-row">
                 <div class="form-group"><label>Tanggal Kirim</label><input type="date" name="tanggal_kirim" class="form-control" value="{{ old('tanggal_kirim', isset($pengiriman) ? $pengiriman->tanggal_kirim->format('Y-m-d') : date('Y-m-d')) }}" required></div>

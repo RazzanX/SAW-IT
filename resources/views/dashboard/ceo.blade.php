@@ -1,6 +1,10 @@
 @extends('layouts.app')
 @section('title', 'Dashboard CEO')
 @section('content')
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <h1 style="font-size:1.25rem">Dashboard CEO</h1>
+    <a href="{{ route('dashboard.export') }}" class="btn btn-success"><i class="fas fa-file-excel"></i> Export Bulanan ke Excel</a>
+</div>
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-icon green"><i class="fas fa-arrow-down"></i></div>

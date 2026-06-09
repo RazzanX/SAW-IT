@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') - Saw-It</title>
+    <title>@yield('title', 'Dashboard') - SAW-IT</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -129,13 +129,51 @@
             .form-row { grid-template-columns: 1fr; }
             .stats-grid { grid-template-columns: 1fr 1fr; }
         }
+
+        /* ================= PAGINATION FIX ================= */
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            padding: 20px;
+            flex-wrap: wrap;
+        }
+
+        .pagination svg {
+            width: 16px !important;
+            height: 16px !important;
+        }
+
+        .pagination a,
+        .pagination span {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 36px;
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .pagination .active span {
+            background: var(--primary);
+            color: white;
+        }
+
+        .pagination-wrap {
+            padding: 16px;
+        }
     </style>
 </head>
 <body>
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
-            <h1>🌴 Saw-It</h1>
+            <h1>🌴 SAW-IT</h1>
             <small>Sistem Monitoring Sawit</small>
         </div>
         <nav class="sidebar-nav">
@@ -154,16 +192,19 @@
             </a>
             @endif
 
-            @if(auth()->user()->isAdmin() || auth()->user()->isKaryawan())
+            @if(auth()->user()->isKaryawan())
             <div class="nav-label">Transaksi</div>
             <a href="{{ route('barang-masuk.index') }}" class="{{ request()->routeIs('barang-masuk.*') ? 'active' : '' }}">
-                <i class="fas fa-arrow-down"></i> Barang Masuk
+                <i class="fas fa-arrow-down"></i> Input Barang Transit
             </a>
             <a href="{{ route('barang-keluar.index') }}" class="{{ request()->routeIs('barang-keluar.*') ? 'active' : '' }}">
-                <i class="fas fa-arrow-up"></i> Barang Keluar
+                <i class="fas fa-arrow-up"></i> Input Barang Masuk
             </a>
             <a href="{{ route('pengiriman.index') }}" class="{{ request()->routeIs('pengiriman.*') ? 'active' : '' }}">
-                <i class="fas fa-truck"></i> Pengiriman
+                <i class="fas fa-truck"></i> Input Barang Keluar
+            </a>
+            <a href="{{ route('produksi.index') }}" class="{{ request()->routeIs('produksi.*') ? 'active' : '' }}">
+                <i class="fas fa-industry"></i> Produksi
             </a>
             @endif
 
@@ -171,9 +212,6 @@
             <div class="nav-label">Kelola</div>
             <a href="{{ route('lahan.index') }}" class="{{ request()->routeIs('lahan.*') ? 'active' : '' }}">
                 <i class="fas fa-map-marked-alt"></i> Lahan
-            </a>
-            <a href="{{ route('produksi.index') }}" class="{{ request()->routeIs('produksi.*') ? 'active' : '' }}">
-                <i class="fas fa-industry"></i> Produksi
             </a>
             <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.*') ? 'active' : '' }}">
                 <i class="fas fa-users-cog"></i> Manajemen User
@@ -220,5 +258,85 @@
     </div>
 
     @yield('scripts')
+    <script>
+    document.addEventListener('DOMContentLoaded', function(){
+        function unformat(v){ if(v==null) return ''; return v.toString().replace(/\./g,'').replace(/,/g,'.').replace(/[^0-9\.\-]/g,''); }
+        function formatDisplay(v){
+            if(v==null) return '';
+            var s = v.toString();
+            s = s.replace(/[^0-9\.,]/g,'');
+            var integer = '';
+            var decimal = '';
+            if (s.indexOf(',') > -1) {
+                var parts = s.split(',');
+                integer = parts[0].replace(/[^0-9]/g,'');
+                decimal = parts.slice(1).join('').replace(/[^0-9]/g,'').slice(0,2);
+            } else if (s.indexOf('.') > -1) {
+                var parts = s.split('.');
+                if (parts.length === 2 && parts[1].length <= 2) {
+                    integer = parts[0].replace(/[^0-9]/g,'');
+                    decimal = parts[1].replace(/[^0-9]/g,'').slice(0,2);
+                } else {
+                    integer = s.replace(/\./g,'').replace(/[^0-9]/g,'');
+                    decimal = '';
+                }
+            } else {
+                integer = s.replace(/[^0-9]/g,'');
+            }
+            integer = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            if (decimal && !/^0+$/.test(decimal)) {
+                return integer + ',' + decimal;
+            }
+            return integer;
+        }
+
+        function setCaretAfterDigits(el, targetDigits){
+            try{
+                var v = el.value;
+                var digitCount = 0;
+                var pos = v.length;
+                for(var i=0;i<v.length;i++){
+                    if(/\d/.test(v[i])) digitCount++;
+                    if(digitCount === targetDigits){ pos = i+1; break; }
+                }
+                el.setSelectionRange(pos,pos);
+            }catch(e){}
+        }
+
+        document.querySelectorAll('input.format-number').forEach(function(input){
+            input.setAttribute('autocomplete', 'off');
+            if (!input.hasAttribute('inputmode')) {
+                input.setAttribute('inputmode', 'decimal');
+            }
+            if(input.value) input.value = formatDisplay(input.value);
+
+            input.addEventListener('focus', function(){ try{ var v = unformat(input.value); input.value = v; }catch(e){} });
+            input.addEventListener('blur', function(){ try{ input.value = formatDisplay(input.value); }catch(e){} });
+
+            input.addEventListener('input', function(e){
+                if(e.isComposing) return;
+                try{
+                    var val = input.value;
+                    var caret = input.selectionStart || 0;
+                    var digitsBefore = 0;
+                    for(var i=0;i<caret;i++){ if(/\d/.test(val[i])) digitsBefore++; }
+                    var raw = unformat(val);
+                    if(raw === ''){ input.value = ''; return; }
+                    var formatted = formatDisplay(raw);
+                    input.value = formatted;
+                    setCaretAfterDigits(input, digitsBefore);
+                }catch(e){}
+            });
+        });
+
+        document.querySelectorAll('form').forEach(function(form){
+            form.addEventListener('submit', function(){
+                form.querySelectorAll('input.format-number').forEach(function(input){
+                    try{ input.value = unformat(input.value); }catch(e){}
+                });
+            });
+        });
+    });
+    </script>
 </body>
 </html>
