@@ -33,16 +33,16 @@ Route::middleware('auth')->group(function () {
     });
 
     // Gudang - Admin manage, CEO & Admin view
-    Route::middleware('role:admin,ceo')->group(function () {
-        Route::get('/gudang', [GudangController::class, 'index'])->name('gudang.index');
-        Route::get('/gudang/{gudang}', [GudangController::class, 'show'])->name('gudang.show');
-    });
     Route::middleware('role:admin')->group(function () {
         Route::get('/gudang/create', [GudangController::class, 'create'])->name('gudang.create');
         Route::post('/gudang', [GudangController::class, 'store'])->name('gudang.store');
         Route::get('/gudang/{gudang}/edit', [GudangController::class, 'edit'])->name('gudang.edit');
         Route::put('/gudang/{gudang}', [GudangController::class, 'update'])->name('gudang.update');
         Route::delete('/gudang/{gudang}', [GudangController::class, 'destroy'])->name('gudang.destroy');
+    });
+    Route::middleware('role:admin,ceo')->group(function () {
+        Route::get('/gudang', [GudangController::class, 'index'])->name('gudang.index');
+        Route::get('/gudang/{gudang}', [GudangController::class, 'show'])->name('gudang.show');
     });
 
     // Barang Masuk - Karyawan & Admin

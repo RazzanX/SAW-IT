@@ -25,7 +25,12 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => ['required', 'confirmed', Password::min(6)],
+            'password' => [
+                'required',
+                'confirmed',
+                Password::min(6),
+                'regex:/^[A-Za-z0-9]+$/'
+            ],
             'role' => 'required|in:ceo,karyawan,admin',
         ]);
 
@@ -51,9 +56,16 @@ class UserController extends Controller
         ]);
 
         if ($request->filled('password')) {
-            $request->validate([
-                'password' => ['confirmed', Password::min(6)],
-            ]);
+         $request->validate([
+            'password' => [
+                'required',
+                'confirmed',
+                Password::min(6),
+                'regex:/^[A-Za-z0-9]+$/'
+            ],
+        ], [
+            'password.regex' => 'Password hanya boleh berisi huruf dan angka.',
+        ]);
             $validated['password'] = Hash::make($request->password);
         }
 
